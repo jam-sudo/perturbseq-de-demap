@@ -1,4 +1,7 @@
-data/
+data/*
+!data/README_data.md
 .venv/
 .Rhistory
 .Rproj.user/
+results/tables/.de-*/
+results/tables/*/by_target/
