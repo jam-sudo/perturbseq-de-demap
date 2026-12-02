@@ -163,3 +163,7 @@ Rscript R/figures.R "$run/dependency" "$run/post_hoc/conservation" "$run/figures
 ```
 
 To redraw both figures from the published tables alone, run `Rscript R/figures.R results/dependency results/post_hoc/conservation data/derived/figures` with a fresh output directory.
+
+## License
+
+The original analysis code is available under the [MIT License](LICENSE). Third-party datasets and gene sets retain their respective source terms. See the [data sources](data/README_data.md).
