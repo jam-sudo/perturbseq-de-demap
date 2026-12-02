@@ -1,5 +1,18 @@
 suppressPackageStartupMessages(library(edgeR))
 
+fit_de <- function(counts) {
+  design <- model.matrix(~ replicate + condition,
+                         data.frame(replicate = factor(rep(1:3, 2)),
+                                    condition = rep(c("control", "perturbed"), each = 3)))
+  y <- normLibSizes(DGEList(counts))
+  y <- estimateDisp(y, design)
+  fit <- glmQLFit(y, design)
+  table <- glmQLFTest(fit, coef = "conditionperturbed")$table
+  stopifnot(all(is.finite(table$PValue)))
+  table$FDR <- p.adjust(table$PValue, method = "BH")
+  table
+}
+
 run_de <- function(input, output, workers = 1L) {
   if (file.exists(output)) stop("Output already exists: ", output)
   if (is.na(workers) || workers < 1L) stop("Expected a positive worker count")
@@ -47,18 +60,10 @@ run_de <- function(input, output, workers = 1L) {
   dir.create(stage)
   on.exit(unlink(stage, recursive = TRUE), add = TRUE)
   dir.create(file.path(stage, "by_target"))
-  design <- model.matrix(~ replicate + condition,
-                         data.frame(replicate = factor(rep(1:3, 2)),
-                                    condition = rep(c("control", "perturbed"), each = 3)))
   fit_target <- function(id) {
     cols <- index[[id]]
     cols <- c(controls, cols[order(samples$replicate[cols])])
-    y <- normLibSizes(DGEList(counts[, cols, drop = FALSE]))
-    y <- estimateDisp(y, design)
-    fit <- glmQLFit(y, design)
-    table <- glmQLFTest(fit, coef = "conditionperturbed")$table
-    stopifnot(all(is.finite(table$PValue)))
-    table$FDR <- p.adjust(table$PValue, method = "BH")
+    table <- fit_de(counts[, cols, drop = FALSE])
     saveRDS(table, file.path(stage, "by_target", paste0(id, ".rds")))
     sum(table$FDR < 0.05 & rownames(table) != id)
   }

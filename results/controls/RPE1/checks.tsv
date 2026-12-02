@@ -1,0 +1,5 @@
+control	value	reference	adjusted_p	pass	skip_reason
+pseudo_perturbations	1	0.95	NA	TRUE	NA
+median_knockdown	0.908134323796994	0.916	NA	TRUE	NA
+proteasome	0.741258626391913	0.487413676504856	NA	TRUE	NA
+HSPA5_UPR	0.733868752642132	NA	6.78286757723751e-13	TRUE	NA

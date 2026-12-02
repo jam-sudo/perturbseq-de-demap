@@ -187,5 +187,16 @@ of them pass.
 
 ## 10. Deviations
 
-None so far. Each change made after this commit is recorded here with the date, what
-changed, why, and what had been seen at that point.
+2026-12-01. The genome-wide file stores mean counts per filtered cell. For 71 of
+585 non-targeting profiles, the filtered cell count was missing. To retain all
+controls in the pooled reference, I recovered the unique integer denominator
+between one and the recorded unfiltered cell count that reproduced the profile.
+Every reconstructed gene count divided by that denominator reproduced the
+released mean at its stored precision. All targeting profiles had recorded cell
+counts. The essential-screen DE results were available when I inspected these
+inputs. I had not examined DepMap effects or changed the H1 covariates.
+
+2026-12-01. Section 7.4 anticipated one RPE1-derived model. The 26Q3 model
+metadata identify six RPE1 subclones and five have gene-effect rows. After
+checking the model IDs and before computing their correlations, I chose to
+report the specified exploratory test separately for every available subclone.
