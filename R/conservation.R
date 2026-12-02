@@ -48,6 +48,10 @@ conservation <- function(k, r, cutoff) {
     q$target_id[q$pass_cells & kd & !is.na(q$effect_norm) & q$effect_norm > s$floor]
   }
   ids <- intersect(eligible(k), eligible(r))
+  compare_profiles(k, r, ids, cutoff)
+}
+
+compare_profiles <- function(k, r, ids, cutoff) {
   genes <- intersect(rownames(k$folds), rownames(r$folds))
   stopifnot(length(ids) >= 2L, length(genes) > 2L)
   a <- k$folds[genes, ids, drop = FALSE]
@@ -63,7 +67,8 @@ conservation <- function(k, r, cutoff) {
   stopifnot(all(is.finite(c(observed, null))))
   limit <- unname(quantile(null, 0.95))
   share <- mean(observed > limit)
-  list(scores = data.frame(target_id = ids, target = k$qc$target[match(ids, k$qc$target_id)], score = observed),
+  list(null = data.frame(k562 = ids[pairs[1, ]], rpe1 = ids[pairs[2, ]], score = null),
+       scores = data.frame(target_id = ids, target = k$qc$target[match(ids, k$qc$target_id)], score = observed),
        summary = data.frame(knockdown_cutoff = cutoff, targets = length(ids),
          median_score = median(observed), null_95 = limit, fraction_above_null = share,
          supported = median(observed) > limit && share >= 0.5))

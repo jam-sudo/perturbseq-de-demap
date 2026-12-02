@@ -36,6 +36,16 @@ write_tsv <- function(x, path) {
   write.table(x, path, sep = "\t", row.names = FALSE, quote = FALSE)
 }
 
+write_directory <- function(path, write_files) {
+  if (file.exists(path)) stop("Output already exists: ", path)
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  stage <- tempfile(".results-", tmpdir = dirname(path))
+  stopifnot(dir.create(stage))
+  on.exit(unlink(stage, recursive = TRUE), add = TRUE)
+  write_files(stage)
+  if (file.exists(path) || !file.rename(stage, path)) stop("Could not publish ", path)
+}
+
 check_controls <- function(screen, bulk, de, draws, out, workers) {
   stopifnot(screen %in% c("K562", "RPE1"), workers >= 1, !dir.exists(out))
   s <- read_screen(bulk, de)

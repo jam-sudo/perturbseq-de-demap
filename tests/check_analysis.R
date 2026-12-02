@@ -33,3 +33,8 @@ genes <- data.frame(target_id = c("ENSG1", "unmapped"), target = c("old_name", "
 map <- data.frame(ensembl_gene_id = "ENSG1", entrez_id = "4609")
 stopifnot(identical(depmap_ids(genes, map, c(x$symbols, "21" = "AB")), c("4609", "21")))
 unlink(tmp, recursive = TRUE)
+
+fit <- compare_profiles(s, s, c("a", "c"), .5)
+stopifnot(nrow(fit$null) == 10000, all(fit$null$k562 != fit$null$rpe1),
+          setequal(fit$null$rpe1, fit$scores$target_id),
+          isTRUE(all.equal(unname(quantile(fit$null$score, .95)), fit$summary$null_95)))

@@ -31,7 +31,7 @@ def control_size(row, unfiltered):
     return int(candidates[0])
 
 
-def prepare(source, destination):
+def prepare(source, destination, first_profile=False):
     if destination.exists():
         raise FileExistsError(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -62,7 +62,7 @@ def prepare(source, destination):
                 controls.append(i)
             elif not np.isfinite(sizes[i]):
                 raise ValueError(f"Missing target cell count for {name}")
-            elif gene not in selected or sizes[i] > sizes[selected[gene]]:
+            elif gene not in selected or (not first_profile and sizes[i] > sizes[selected[gene]]):
                 selected[gene] = i
         if not controls:
             raise ValueError("Missing non-targeting controls")
@@ -85,5 +85,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("destination", type=Path)
+    parser.add_argument("--first-profile", action="store_true", help="Keep the first target profile in file order")
     args = parser.parse_args()
-    prepare(args.source, args.destination)
+    prepare(args.source, args.destination, args.first_profile)

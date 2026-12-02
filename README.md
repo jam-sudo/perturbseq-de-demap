@@ -1,25 +1,20 @@
 # Perturb-seq responses and genetic dependency
 
-The Replogle screens measure transcriptional responses to gene knockdown. The [preregistration](PREREGISTRATION.md) defines the comparisons with K562 dependency (H1), discordant targets (H2), and conservation between K562 and RPE1 (H3).
+Do genes that K562 cells depend on produce larger transcriptional responses to knockdown? Does knocking down the same gene produce a similar response in RPE1? I used the Replogle Perturb-seq screens and DepMap Public 26Q3 to test both questions. I [preregistered the hypotheses and decision rules](PREREGISTRATION.md) before downloading the data for this project.
 
-## Reproduce the analysis
+- **H1 · Dependency.** Across 8,476 K562 targets, larger responses tracked stronger dependency (Spearman ρ = −0.200). The adjusted correlation was −0.358 among 6,457 targets with measurable knockdown.
+- **H2 · Discordant targets, exploratory.** DNA repair sets were enriched among strongly dependent genes with small measured responses. The two leading repair sets fell below significance after post hoc calibration for cell count.
+- **H3 · Conservation.** Among 638 shared targets, the median same-target correlation was 0.174. Only 35.3% exceeded the random-pair threshold of 0.240, short of the preregistered 50%.
 
-Place the two [raw single-cell files](data/README_data.md) in `data/raw/`. The analysis used R 4.6.1 with edgeR 4.10.7 and Python 3.12.14 with NumPy 2.5.5 and h5py 3.16.0. Run from the project root. Choose a fresh run directory. The optional final R argument sets the number of workers (default 1).
+![Scatterplot of response norm against K562 DepMap gene effect for 8,476 targets, colored by cells per target. Smaller samples tend to have larger norms.](results/figures/H1.png)
 
-```sh
-Rscript -e 'renv::restore(prompt = FALSE)'
-run=data/derived/reproduction
-python python/pseudobulk.py data/raw/K562_essential_raw_singlecell_01.h5ad "$run/counts/K562"
-python python/pseudobulk.py data/raw/rpe1_raw_singlecell_01.h5ad "$run/counts/RPE1"
-OPENBLAS_NUM_THREADS=1 Rscript R/pseudobulk_de.R "$run/counts/K562" "$run/de/K562" 4
-OPENBLAS_NUM_THREADS=1 Rscript R/pseudobulk_de.R "$run/counts/RPE1" "$run/de/RPE1" 4
-```
+## Limitations
 
-Each screen has three replicate groups defined by rotating through sorted GEM batches. Cells are pooled by target Ensembl ID across guides and transcripts. The Python step writes the batch assignment, sample cell counts, gene annotations and a sample-by-gene matrix of little-endian 32-bit raw counts in sample and gene table order.
+The response metric is the Euclidean norm of the gene-wise log₂ fold changes. It grows with sampling noise. In the registered Test B cohort its rank correlation with cell count was −0.909 (post hoc). Individual target rankings and H2 group assignments are particularly sensitive to this dependence. The registered H1 test adjusts for cell count, baseline expression and knockdown.
 
-Three RPE1 targets (`NEDD8-MDP1`, `PRSS50`, `RBM14-RBM4`) have a missing Ensembl ID in the source and no matching expression gene. Their original symbols identify them in the output. Each is evaluated separately under the preregistered low-expression rule.
+The genome-wide screen has no replicate-level DE estimate. When a gene had several profiles, the registered rule kept the one with the most cells. Cell yield can depend on the perturbation itself. Using the first profile in file order gave similar H1 estimates (post hoc Test A −0.196, Test B −0.359). The direction of any selection bias remains uncertain.
 
-## Results
+## Essential-screen differential expression
 
 | Screen | Cells | GEM batches | Input targets | Removed for cell counts | Removed for knockdown | Targets tested | Genes per test |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -76,7 +71,65 @@ Test B controls for cell count, baseline target expression and knockdown. The [H
 
 **RPE1 dependency (exploratory).** Five of six annotated RPE1 subclones had gene-effect rows. Each comparison used 614 targets from the primary H3 set. The correlation between conservation and the absolute K562–RPE1 difference in gene effect ranged from −0.093 to 0.132. The [per-model estimates and bootstrap intervals](results/dependency/RPE1_dependency.tsv) and [model inventory](results/dependency/RPE1_models.tsv) include the model IDs.
 
-## Reproduce controls and hypothesis tests
+## Post hoc analyses
+
+I ran these checks after examining the registered results. They address how cell count affects the response metric and the cross-cell-line comparison.
+
+### H1 and H2 under cell-count calibration
+
+On the same 6,457 Test B targets, the unadjusted correlation was −0.248. Adjusting only for cell count gave −0.403. Using a four-degree-of-freedom spline for cell-count rank and retaining the two other covariates gave −0.353. Gene effect itself had a rank correlation of +0.088 with cell count. [Correlations](results/post_hoc/dependency/diagnostics.tsv)
+
+I used the 585 non-targeting genome-wide profiles to estimate the noise norm at each target’s cell count. Each control was compared with the pool of all other controls. For each target I omitted its own gene and divided its norm by the 95th percentile among the 51 closest controls in log cell count. The comparison below uses only targets within the observed control range (11–561 cells).
+
+| Comparison | Targets | Raw norm, ρ | Calibrated norm, ρ (95% CI) |
+|---|---:|---:|---:|
+| Test A | 8,432 | −0.203 | −0.253 (−0.275, −0.230) |
+| Test B, adjusted | 6,426 | −0.360 | −0.260 (−0.286, −0.236) |
+
+The intervals use 2,000 target resamples with the control calibration held fixed. With 31 or 101 nearby controls, the adjusted correlation was −0.273 or −0.234, respectively. The association persisted across these choices, but its magnitude changed. [Estimates](results/post_hoc/dependency/H1.tsv) · [Bootstrap intervals](results/post_hoc/dependency/calibrated_intervals.tsv)
+
+On that same 8,432-target background, only 168 of the 392 original group 1 targets and 62 of the 374 group 2 targets stayed in their group after calibration. Double-strand break repair and recombinational repair no longer met the adjusted p < 0.05 threshold. [Group overlap](results/post_hoc/dependency/H2_groups.tsv) · [Calibrated group 1 enrichment](results/post_hoc/dependency/H2_group1_calibrated.tsv)
+
+### H3 under matched sampling
+
+I split the registered cohort at its median K562 cell count (111) and drew 10,000 different-target pairs separately within each subset. More cells raised both the same-target correlations and the random-pair threshold.
+
+![Cumulative distributions of same-target and random-pair correlations for all 638 targets and for the high- and low-cell subsets. Dashed lines mark the within-panel random-pair 95th percentile.](results/figures/H3.png)
+
+| K562 cells per target | Targets | Median same-target correlation | Random-pair 95th percentile | Fraction above threshold |
+|---|---:|---:|---:|---:|
+| ≥111 | 324 | 0.249 | 0.278 | 41.0% |
+| <111 | 314 | 0.102 | 0.161 | 37.6% |
+
+Keeping the 324 high-count targets and their RPE1 profiles fixed, I subsampled each K562 target to 78 cells, the low-count median. The median score fell from 0.249 to 0.204 (median across 20 draws, range 0.198–0.207). Sampling depth explains part of the observed difference. [Subsampling draws](results/post_hoc/conservation/downsampled_scores.tsv)
+
+I also replaced the fixed noise floor with a cell-count-specific floor in each screen. I drew 200 non-targeting pseudobulks without replacement at each size and interpolated the 95th percentiles on log–log axes. Of the 1,343 targets eligible before the noise filter, 852 passed both new floors. Their median correlation was 0.145 against a new random-pair threshold of 0.209, with 35.9% above it. Both sensitivity checks fell short of the registered conservation criterion. [H3 comparisons and random pairs](results/post_hoc/conservation/)
+
+### Shared response in RPE1
+
+Using the same 638 targets, expressed genes and 10,000 different-target pairs in each line, median within-line correlation was 0.366 in RPE1 and 0.034 in K562. In RPE1, CDKN1A increased after 94.7% of perturbations (median log₂ fold change +1.63), and MDM2 increased after 90.6% (+1.07). K562 had a median MDM2 response of +0.008. Its released expression matrix omits CDKN1A. These observations are consistent with a shared p53 response in RPE1. Its contribution to the cross-line difference remains unresolved. [Within-line correlations](results/post_hoc/conservation/within_screen.tsv) · [Marker responses](results/post_hoc/conservation/markers.tsv) · [Replogle et al., 2022](https://doi.org/10.1016/j.cell.2022.05.013)
+
+## Reproduce the analysis
+
+Place the two [raw single-cell files](data/README_data.md) in `data/raw/`. The analysis used R 4.6.1 with edgeR 4.10.7 and Python 3.12.14 with NumPy 2.5.5 and h5py 3.16.0. Run from the project root. Choose a fresh run directory. The optional final R argument sets the number of workers (default 1).
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install numpy==2.5.5 h5py==3.16.0
+Rscript -e 'renv::restore(prompt = FALSE)'
+run=data/derived/reproduction
+python python/pseudobulk.py data/raw/K562_essential_raw_singlecell_01.h5ad "$run/counts/K562"
+python python/pseudobulk.py data/raw/rpe1_raw_singlecell_01.h5ad "$run/counts/RPE1"
+OPENBLAS_NUM_THREADS=1 Rscript R/pseudobulk_de.R "$run/counts/K562" "$run/de/K562" 4
+OPENBLAS_NUM_THREADS=1 Rscript R/pseudobulk_de.R "$run/counts/RPE1" "$run/de/RPE1" 4
+```
+
+Each screen has three replicate groups defined by rotating through sorted GEM batches. Cells are pooled by target Ensembl ID across guides and transcripts. The Python step writes the batch assignment, sample cell counts, gene annotations and a sample-by-gene matrix of little-endian 32-bit raw counts in sample and gene table order.
+
+Three RPE1 targets (`NEDD8-MDP1`, `PRSS50`, `RBM14-RBM4`) have a missing Ensembl ID in the source and no matching expression gene. Their original symbols identify them in the output. Each is evaluated separately under the preregistered low-expression rule.
+
+### Reproduce controls and hypothesis tests
 
 Use the count and DE directories from the commands above. Place the genome-wide file, the [HGNC table](data/README_data.md), and the two DepMap CSVs in `data/raw/`. The join uses HGNC Ensembl-to-Entrez IDs, with an exact DepMap symbol match for unmapped targets. The analysis commands take a fresh output directory or file. The first enrichment run downloads the human gene sets used by msigdbr.
 
@@ -95,3 +148,18 @@ Rscript R/genome_wide.R "$run/gwps" "$run/controls" "$run/genome_wide/targets.ts
 Rscript R/dependency.R "$run/genome_wide/targets.tsv" data/raw/Model.csv data/raw/CRISPRGeneEffect.csv "$run/conservation/scores_0.5.tsv" "$run/controls" "$run/dependency"
 Rscript tests/check_analysis.R
 ```
+
+### Reproduce the post hoc analyses and figures
+
+From the project root, continue with the same run directory. The first-profile sensitivity uses a separate genome-wide count matrix.
+
+```sh
+python python/genome_wide.py data/raw/K562_gwps_raw_bulk_01.h5ad "$run/first_profiles" --first-profile
+Rscript R/genome_wide.R "$run/first_profiles" "$run/controls" "$run/first_metrics.tsv"
+Rscript R/post_hoc_dependency.R "$run/gwps" "$run/dependency" "$run/first_metrics.tsv" "$run/post_hoc/dependency"
+python python/resample_cells.py data/raw "$run" "$run/cell_draws"
+Rscript R/post_hoc_conservation.R "$run/counts" "$run/de" "$run/conservation" "$run/cell_draws" "$run/post_hoc/conservation"
+Rscript R/figures.R "$run/dependency" "$run/post_hoc/conservation" "$run/figures"
+```
+
+To redraw both figures from the published tables alone, run `Rscript R/figures.R results/dependency results/post_hoc/conservation data/derived/figures` with a fresh output directory.
