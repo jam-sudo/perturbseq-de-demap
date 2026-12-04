@@ -2,9 +2,9 @@
 
 Do genes that K562 cells depend on produce larger transcriptional responses to knockdown? Does knocking down the same gene produce a similar response in RPE1? I used the Replogle Perturb-seq screens and DepMap Public 26Q3 to test both questions. I [preregistered the hypotheses and decision rules](PREREGISTRATION.md) before downloading the data for this project.
 
-- **H1 · Dependency.** Across 8,476 K562 targets, larger responses tracked stronger dependency (Spearman ρ = −0.200). The adjusted correlation was −0.358 among 6,457 targets with measurable knockdown.
+- **H1 · Dependency, supported.** Across 8,476 K562 targets, larger responses tracked stronger dependency (Spearman ρ = −0.200). The adjusted correlation was −0.358 among 6,457 targets with measurable knockdown and −0.260 after post hoc noise calibration (6,426 targets).
 - **H2 · Discordant targets, exploratory.** DNA repair sets were enriched among strongly dependent genes with small measured responses. The two leading repair sets fell below significance after post hoc calibration for cell count.
-- **H3 · Conservation.** Among 638 shared targets, the median same-target correlation was 0.174. Only 35.3% exceeded the random-pair threshold of 0.240, short of the preregistered 50%.
+- **H3 · Conservation, not supported.** Among 638 shared targets, 35.3% exceeded the random-pair 95th percentile (0.240), below the preregistered 50%. A post hoc comparison showed a modest conservation signal. The same-target median was 0.174, and 77.9% of targets exceeded the random-pair median (0.057).
 
 ![Scatterplot of response norm against K562 DepMap gene effect for 8,476 targets, colored by cells per target. Smaller samples tend to have larger norms.](results/figures/H1.png)
 
