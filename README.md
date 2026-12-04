@@ -12,7 +12,7 @@ Do genes that K562 cells depend on produce larger transcriptional responses to k
 
 The response metric is the Euclidean norm of the gene-wise log₂ fold changes. It grows with sampling noise. In the registered Test B cohort its rank correlation with cell count was −0.909 (post hoc). Individual target rankings and H2 group assignments are particularly sensitive to this dependence. The registered H1 test adjusts for cell count, baseline expression and knockdown.
 
-The genome-wide screen has no replicate-level DE estimate. When a gene had several profiles, the registered rule kept the one with the most cells. Cell yield can depend on the perturbation itself. Using the first profile in file order gave similar H1 estimates (post hoc Test A −0.196, Test B −0.359). The direction of any selection bias remains uncertain.
+The genome-wide screen has no replicate-level DE estimate. When a gene had several profiles, the registered rule kept the one with the most cells. If stronger knockdown reduces cell yield, this rule could favor a weaker knockdown for the same target. Using the first profile in file order gave similar H1 estimates (post hoc Test A −0.196, Test B −0.359). The direction of any selection bias remains uncertain.
 
 ## Essential-screen differential expression
 
@@ -73,11 +73,11 @@ Test B controls for cell count, baseline target expression and knockdown. The [H
 
 ## Post hoc analyses
 
-I ran these checks after examining the registered results. They address how cell count affects the response metric and the cross-cell-line comparison.
+These checks were not preregistered. I ran them after examining the registered results to assess how cell count affects the response metric and the cross-cell-line comparison.
 
 ### H1 and H2 under cell-count calibration
 
-On the same 6,457 Test B targets, the unadjusted correlation was −0.248. Adjusting only for cell count gave −0.403. Using a four-degree-of-freedom spline for cell-count rank and retaining the two other covariates gave −0.353. Gene effect itself had a rank correlation of +0.088 with cell count. [Correlations](results/post_hoc/dependency/diagnostics.tsv)
+Restricting Test A to the 6,457 Test B targets moved the unadjusted correlation from −0.200 to −0.248 (change −0.048). Adjusting for all three covariates on those same targets moved it from −0.248 to −0.358 (a further −0.111, using unrounded estimates). Adjusting only for cell count gave −0.403. Using a four-degree-of-freedom spline for cell-count rank and retaining the two other covariates gave −0.353. Gene effect itself had a rank correlation of +0.088 with cell count. [Correlations](results/post_hoc/dependency/diagnostics.tsv)
 
 I used the 585 non-targeting genome-wide profiles to estimate the noise norm at each target’s cell count. Each control was compared with the pool of all other controls. For each target I omitted its own gene and divided its norm by the 95th percentile among the 51 closest controls in log cell count. The comparison below uses only targets within the observed control range (11–561 cells).
 
@@ -92,7 +92,7 @@ On that same 8,432-target background, only 168 of the 392 original group 1 targe
 
 ### H3 under matched sampling
 
-I split the registered cohort at its median K562 cell count (111) and drew 10,000 different-target pairs separately within each subset. More cells raised both the same-target correlations and the random-pair threshold.
+Across the 638 registered targets, conservation score rose with K562 cell count (Spearman ρ = 0.528). I split the cohort at its median K562 cell count (111) and drew 10,000 different-target pairs separately within each subset. The high-count median of 0.249 exceeded the full-cohort threshold of 0.240 but fell below its own threshold of 0.278.
 
 ![Cumulative distributions of same-target and random-pair correlations for all 638 targets and for the high- and low-cell subsets. Dashed lines mark the within-panel random-pair 95th percentile.](results/figures/H3.png)
 
@@ -107,7 +107,7 @@ I also replaced the fixed noise floor with a cell-count-specific floor in each s
 
 ### Shared response in RPE1
 
-Using the same 638 targets, expressed genes and 10,000 different-target pairs in each line, median within-line correlation was 0.366 in RPE1 and 0.034 in K562. In RPE1, CDKN1A increased after 94.7% of perturbations (median log₂ fold change +1.63), and MDM2 increased after 90.6% (+1.07). K562 had a median MDM2 response of +0.008. Its released expression matrix omits CDKN1A. These observations are consistent with a shared p53 response in RPE1. Its contribution to the cross-line difference remains unresolved. [Within-line correlations](results/post_hoc/conservation/within_screen.tsv) · [Marker responses](results/post_hoc/conservation/markers.tsv) · [Replogle et al., 2022](https://doi.org/10.1016/j.cell.2022.05.013)
+Across all included essential-screen targets, the median number of DE genes per perturbation was 320.5 in RPE1 and 61.5 in K562. Using the same 638 targets, expressed genes and 10,000 different-target pairs in each line, median within-line correlation was 0.366 in RPE1 and 0.034 in K562. In RPE1, CDKN1A increased after 94.7% of perturbations (median log₂ fold change +1.63), and MDM2 increased after 90.6% (+1.07). K562 had a median MDM2 response of +0.008. Its released expression matrix omits CDKN1A. These observations are consistent with a shared p53 response in RPE1. Its contribution to the cross-line difference remains unresolved. [Within-line correlations](results/post_hoc/conservation/within_screen.tsv) · [Marker responses](results/post_hoc/conservation/markers.tsv) · [Replogle et al., 2022](https://doi.org/10.1016/j.cell.2022.05.013)
 
 ## Reproduce the analysis
 
